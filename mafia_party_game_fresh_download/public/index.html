@@ -9,7 +9,7 @@
 <body>
 <div class="bg-glow"></div>
 <header><div class="brand"><span class="brand-mark">♠</span><span>MAFIA <b>PARTY</b></span></div><span class="tag">لعبة صحاب • Social deduction</span></header>
-<main>
+<main><div id="playerBar" class="player-bar hidden">أهلاً، <strong id="myPlayerName">لاعب</strong></div>
   <section id="home" class="panel hero">
     <div class="eyebrow">THE CITY HAS A SECRET</div><h1>مين <em>المافيا</em>؟</h1>
     <p class="lead">كل واحد عنده حكاية... بس واحد فيكم مش بيقول الحقيقة.</p>
@@ -28,8 +28,8 @@
     <div class="section-head"><div><div class="eyebrow">PRIVATE GAME ROOM</div><h2>الأوضة بتاعتكم <small>Waiting Room</small></h2></div><span class="live-pill">● LIVE</span></div>
     <div class="room-code-box"><div><small>كود الأوضة / ROOM CODE</small><strong id="roomCodeDisplay">------</strong></div><button id="copyBtn" class="secondary">نسخ الكود Copy</button></div>
     <p class="hint">ابعت الكود لأصحابك عشان يدخلوا نفس الأوضة.</p>
-    <div class="lobby-layout"><div><div class="list-head"><h3>اللاعبين <small id="playerCount">0/12</small></h3><span>Players</span></div><div id="players" class="players"></div></div>
-      <aside class="host-box"><div class="host-icon">♛</div><h3>إعدادات المضيف <small>Host controls</small></h3><label for="mafiaCount">عدد المافيا</label><select id="mafiaCount"><option value="1">1 Mafia</option><option value="2">2 Mafia</option><option value="3">3 Mafia</option></select><button id="readyBtn" class="secondary">أنا جاهز Ready</button><button id="startBtn" class="primary">ابدأ اللعبة Start Game</button><p id="lobbyError" class="error"></p><p class="hint">لازم 4 لاعبين على الأقل وكلهم يكونوا جاهزين.</p></aside>
+    <div class="lobby-layout"><div><div class="list-head"><h3>اللاعبين <small id="playerCount">0/20</small></h3><span>Players</span></div><div id="players" class="players"></div></div>
+      <aside class="host-box"><div class="host-icon">♛</div><h3>إعدادات المضيف <small>Host controls</small></h3><label for="mafiaCount">عدد المافيا</label><select id="mafiaCount"><option value="1">1 Mafia</option><option value="2">2 Mafia</option><option value="3">3 Mafia</option><option value="4">4 Mafia</option><option value="5">5 Mafia</option></select><button id="readyBtn" class="secondary">أنا جاهز Ready</button><button id="startBtn" class="primary">ابدأ اللعبة Start Game</button><p id="lobbyError" class="error"></p><p class="hint">لازم 3 لاعبين على الأقل، وكل اللاعبين غير المضيف يكونوا جاهزين. لازم يفضل مواطنين على الأقل.</p></aside>
     </div>
   </section>
 
