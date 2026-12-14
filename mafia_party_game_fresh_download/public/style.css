@@ -15,3 +15,5 @@
 
 /* Host moderation and readable player states */
 .player-details{min-width:0;flex:1}.ready-dot.is-ready{color:#35d28a}.kick-btn{width:auto;margin:0;padding:5px 9px;font-size:11px;background:#51232b;border:1px solid #8f3c48;color:#ffdfe2;flex:none}.player.eliminated{opacity:.55}.player-meta{line-height:1.6}
+
+.case-evidence{margin:16px 0;display:grid;gap:10px}.case-evidence h3{margin:12px 0 4px;color:#f0c36a}.evidence-card,.case-detail{background:rgba(255,255,255,.045);border:1px solid rgba(240,195,106,.2);border-radius:12px;padding:12px;margin:0}.evidence-card small{display:block;color:#e7b95c;margin-bottom:5px}.evidence-card b{display:block}.evidence-card p,.case-detail{line-height:1.8;color:#d5d2cf}
