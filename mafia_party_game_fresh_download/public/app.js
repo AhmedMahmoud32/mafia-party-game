@@ -30,20 +30,21 @@ socket.on("room:update",room=>{
  $("roomCodeDisplay").textContent=room.code;$("playerCount").textContent=room.players.length+"/12";
  $("mafiaCount").value=room.settings.mafiaCount;
  $("players").innerHTML=room.players.map(p=>`<div class="player ${p.id===socket.id?"me":""}"><div class="avatar">${["♟","♜","♛","♦","♠","♣"][room.players.indexOf(p)%6]}</div><div><div class="player-name">${escapeHtml(p.name)} ${p.isHost?"👑":""} ${p.id===socket.id?"(أنت)":""}</div><div class="player-meta">${p.isHost?"Host":p.ready?"Ready":"Not ready"} ${p.connected===false?" • Offline":""}</div></div><span class="ready-dot">${p.ready?"●":"○"}</span></div>`).join("");
- $("startBtn").disabled=!isHost||room.players.length<3||!room.players.every(p=>p.ready||p.isHost); $("playerCount").textContent=room.players.length+"/20";
+ $("startBtn").disabled=!isHost; $("playerCount").textContent=room.players.length+"/20";
  $("mafiaCount").disabled=!isHost;$("readyBtn").classList.toggle("hidden",isHost);$("readyBtn").style.background=ready?"#238b57":"";
- if(room.phase!=="lobby"){hide("lobby");show("game");$("storyTitle").textContent=room.story?.title||"ملف القضية";$("storyIntro").textContent=room.story?.intro||"";$("phaseTitle").textContent=({story:"القصة",discussion:"وقت المناقشة",voting:"التصويت",results:"النتيجة"})[room.phase]||"اللعبة";if(isHost)show("newGameBtn");}
+ if(room.phase!=="lobby"){hide("lobby");show("game");$("storyTitle").textContent=room.story?.title||"ملف القضية";$("storyIntro").textContent=room.story?.intro||"";$("phaseTitle").textContent=({story:"القصة",discussion:"وقت المناقشة",voting:"التصويت",results:"النتيجة"})[room.phase]||"اللعبة";$("discussionBtn").classList.toggle("hidden",!isHost||room.phase!=="story");$("votingBtn").classList.toggle("hidden",!isHost||room.phase!=="discussion");if(isHost)show("newGameBtn");if(room.phase==="voting"){show("voteArea");$("votePlayers").innerHTML=room.players.filter(p=>!p.eliminated&&p.id!==socket.id).map(p=>`<button class="secondary vote-choice" data-player-id="${p.id}">${escapeHtml(p.name)}</button>`).join("");}else hide("voteArea");}
  else{show("lobby");hide("game");}
 });
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-socket.on("room:resumed",data=>{currentCode=data.code;currentRoom=data.room;hide("home");show(data.room.phase==="lobby"?"lobby":"game");toast("رجعت للأوضة بنفس شخصيتك!");});
+socket.on("room:resumed",data=>{currentCode=data.code;currentRoom=data.room;const me=data.room.players.find(p=>p.id===socket.id);if(me){$("myPlayerName").textContent=me.name;show("playerBar");}hide("home");show(data.room.phase==="lobby"?"lobby":"game");toast("رجعت للأوضة بنفس شخصيتك!");});
 socket.on("player:disconnected",d=>toast(`${d.name} فصل من اللعبة`));
 socket.on("player:reconnected",d=>toast(`${d.name} رجع للعبة`));
 socket.on("game:private",data=>{
  show("privateCard");$("characterName").textContent=data.character||"شخصيتك";$("roleName").textContent=data.role;$("privateHint").textContent=data.bio||data.hint||"خليك مركز في التفاصيل واسمع روايات باقي اللاعبين."; $("teammates").textContent="";
 });
 socket.on("game:vote-progress",d=>$("voteStatus").textContent=`التصويت وصل ${d.count} من ${d.total}`);
-socket.on("game:result",d=>{show("resultBox");$("resultBox").innerHTML=`<h3>نتيجة التصويت</h3><p>${d.eliminated?`خرج ${escapeHtml(d.eliminated.name)} ودوره كان: ${escapeHtml(d.eliminated.role)}.`:"التصويت انتهى من غير نتيجة واضحة."}</p><p>الدليل الجديد: ${escapeHtml(d.clue)}</p>`;});
+$("votePlayers").addEventListener("click",e=>{const b=e.target.closest("[data-player-id]");if(!b)return;socket.emit("game:vote",{code:currentCode,targetId:b.dataset.playerId},res=>{if(!res?.ok)toast(res?.error||"التصويت ما تمش");else{b.disabled=true;b.textContent="تم التصويت ✓";}})});
+socket.on("game:result",d=>{show("resultBox");$("resultBox").innerHTML=`<h3>نتيجة التصويت</h3><p>${d.eliminated?`خرج ${escapeHtml(d.eliminated.name)} ودوره كان: ${escapeHtml(d.eliminated.role)}.`:"التصويت انتهى من غير نتيجة واضحة."}</p>${d.winner?`<h2>الفائز: ${escapeHtml(d.winner)} 🎉</h2>`:""}<p>الدليل الجديد: ${escapeHtml(d.clue)}</p>`;});
 socket.on("room:kicked",()=>{currentCode=null;hide("lobby");hide("game");show("home");toast("المضيف خرجك من الأوضة.")});
 socket.on("disconnect",()=>toast("الاتصال اتقطع... بنحاول نرجع ونحافظ على مكانك."));
 socket.on("connect",()=>{if(localStorage.getItem("mafiaResumeToken"))socket.emit("client:resume");});
