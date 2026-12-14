@@ -12,6 +12,12 @@ app.use(express.static("public"));
 app.get("/health", (_, res) => res.json({ ok: true }));
 
 const rooms = new Map();
+const reconnectTokens = new Map();
+const disconnectTimers = new Map();
+const RECONNECT_GRACE_MS = 24 * 60 * 60 * 1000;
+const characters = [
+  ["عم سيد بتاع الكشري","صاحب عربية كشري وبيعتبر نفسه خبير أسرار الحارة."],["لولو الشربيني","بلوجر صغيرة شافت حاجة غريبة وبتحب تصور كل حاجة."],["زيزو فلفل","مندوب توصيل حافظ مداخل ومخارج المنطقة."],["بوسي كتكوت","موظفة استقبال بتسمع كل المكالمات بالغلط."],["حسنين أبو ضحكة","بواب العمارة وعنده نسخة من كل مفتاح."],["ميرو الديب","مصممة ديكور غيرت مكان حاجات كتير ليلة الحادثة."],["فوفو المشاكس","طفل فضولي كان بيلعب جنب مكان الواقعة."],["دودو الميكانيكي","ميكانيكي عربيات وبيفهم في الأسلاك والأقفال."],["نوجا السكر","بتعمل حلويات للمناسبات وعارفة مواعيد الكل."],["شوقي أفندي","محاسب دقيق بس دايما بينسى إيصالات مهمة."],["تيتو باشا","صاحب محل موبايلات وعنده كاميرات مراقبة."],["نانسي فوزي","صحفية بتدور على سبق صحفي بأي تمن."],["رمضان الكينج","منظم حفلات وبيحب يدخل في كل التفاصيل."],["مشمش","قطة الشارع اللي كانت شاهدة على كل حاجة!"],["عبده كشري","عامل مخزن وبيوصل له كل الطرود."],["سوسو الجامدة","محامية شاطرة وبتعرف تسأل الأسئلة الصح."],["كابتن ممدوح","مدرب جيم وكان آخر واحد شاف المجني عليه."],["فيفي أم العيال","جارة فضولية تعرف أخبار العمارة كلها."],["بيبو الصغير","متدرب جديد بيحاول يثبت نفسه."],["مدام ناهد","مديرة المكان وعندها أسرار إدارية كتير."]
+];
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const makeCode = () => Array.from({length:6}, () => alphabet[Math.floor(Math.random()*alphabet.length)]).join("");
 const safeName = s => String(s || "").trim().replace(/[<>]/g, "").slice(0, 18);
@@ -22,7 +28,7 @@ function publicRoom(room) {
     hostId: room.hostId,
     phase: room.phase,
     settings: room.settings,
-    players: room.players.map(p => ({ id:p.id, name:p.name, ready:p.ready, isHost:p.id===room.hostId })),
+    players: room.players.map(p => ({ id:p.id, name:p.name, ready:p.ready, isHost:p.id===room.hostId, connected:p.connected!==false })),
     story: room.story ? { title:room.story.title, intro:room.story.intro } : null,
     votes: room.votes ? Object.keys(room.votes).length : 0
   };
@@ -42,21 +48,36 @@ function sendPrivate(room) {
   for (const p of room.players) {
     const role = p.role || "لسه مفيش دور";
     io.to(p.id).emit("game:private", {
-      character:p.character || null, role,
-      teammates: role==="مافيا" ? room.players.filter(x=>x.role==="مافيا" && x.id!==p.id).map(x=>x.name) : [],
+      character:p.character || null, bio:p.bio || null, role,
+      teammates: [],
       hint: role==="مافيا" ? "خلي كلامك متماسك، وافتكر إن مش كل اللي يعرف معلومة هو اللي عملها." : null
     });
   }
 }
 io.on("connection", socket => {
+  const resumeToken=socket.handshake.auth?.resumeToken;
+  if(resumeToken && reconnectTokens.has(resumeToken)){
+    const info=reconnectTokens.get(resumeToken), room=rooms.get(info.code);
+    const player=room?.players.find(p=>p.token===resumeToken);
+    if(player){
+      const oldId=player.id; if(oldId!==socket.id) io.sockets.sockets.get(oldId)?.leave(room.code);
+      player.id=socket.id; player.connected=true; socket.data.playerToken=resumeToken; socket.join(room.code);
+      const timer=disconnectTimers.get(resumeToken); if(timer) clearTimeout(timer); disconnectTimers.delete(resumeToken);
+      emitRoom(room); socket.emit("room:resumed",{code:room.code,room:publicRoom(room)});
+      if(room.phase!=="lobby") sendPrivate({players:[player]});
+    }
+  }
   socket.on("room:create", ({name}, cb=()=>{}) => {
     name = safeName(name);
     if (!name) return cb({ok:false,error:"اكتب اسمك الأول."});
     let code; do { code=makeCode(); } while(rooms.has(code));
+    const token = crypto.randomUUID();
     const room = {code, hostId:socket.id, phase:"lobby", players:[], settings:{mafiaCount:1}, story:null, votes:{}};
-    room.players.push({id:socket.id,name,ready:true});
+    room.players.push({id:socket.id, token, name, ready:true, connected:true});
+    reconnectTokens.set(token,{code});
+    socket.data.playerToken=token;
     rooms.set(code,room); socket.join(code);
-    cb({ok:true,code,room:publicRoom(room)}); emitRoom(room);
+    cb({ok:true,code,token,room:publicRoom(room)}); emitRoom(room);
   });
 
   socket.on("room:join", ({name,code}, cb=()=>{}) => {
@@ -65,10 +86,11 @@ io.on("connection", socket => {
     if (!name) return cb({ok:false,error:"اكتب اسمك الأول."});
     if (!room) return cb({ok:false,error:"كود الأوضة مش صحيح."});
     if (room.phase!=="lobby") return cb({ok:false,error:"الجيم بدأ بالفعل."});
-    if (room.players.length>=12) return cb({ok:false,error:"الأوضة كاملة."});
+    if (room.players.length>=20) return cb({ok:false,error:"الأوضة كاملة (20 لاعب)."});
     if (room.players.some(p=>p.name.toLowerCase()===name.toLowerCase())) return cb({ok:false,error:"الاسم ده مستخدم في الأوضة."});
-    room.players.push({id:socket.id,name,ready:false}); socket.join(code);
-    cb({ok:true,code,room:publicRoom(room)}); emitRoom(room);
+    const token=crypto.randomUUID();
+    room.players.push({id:socket.id,token,name,ready:false,connected:true}); socket.data.playerToken=token; reconnectTokens.set(token,{code}); socket.join(code);
+    cb({ok:true,code,token,room:publicRoom(room)}); emitRoom(room);
   });
 
   socket.on("player:ready", ({code,ready}) => {
@@ -79,7 +101,7 @@ io.on("connection", socket => {
 
   socket.on("host:settings", ({code,mafiaCount}) => {
     const r=rooms.get(code); if(!r || r.hostId!==socket.id || r.phase!=="lobby") return;
-    r.settings.mafiaCount=Math.max(1,Math.min(3,Number(mafiaCount)||1)); emitRoom(r);
+    r.settings.mafiaCount=Math.max(1,Math.min(5,Number(mafiaCount)||1, r.players.length-2)); emitRoom(r);
   });
 
   socket.on("host:kick", ({code,playerId}) => {
@@ -92,12 +114,14 @@ io.on("connection", socket => {
   socket.on("game:start", ({code}, cb=()=>{}) => {
     const r=rooms.get(code);
     if(!r || r.hostId!==socket.id) return cb({ok:false,error:"المضيف بس يقدر يبدأ الجيم."});
-    if(r.players.length<4) return cb({ok:false,error:"محتاجين 4 لاعبين على الأقل."});
-    if(!r.players.every(p=>p.ready)) return cb({ok:false,error:"كل اللاعبين لازم يكونوا جاهزين."});
+    if(r.players.length<3) return cb({ok:false,error:"محتاجين 3 لاعبين على الأقل."});
+    if(!r.players.every(p=>p.ready || p.id===r.hostId)) return cb({ok:false,error:"مش كل اللاعبين جاهزين. استنى لما الكل يضغط Ready."});
+    const actualMafia=Math.max(1,Math.min(5,Number(r.settings.mafiaCount)||1,r.players.length-2));
+    if(r.players.length-actualMafia<2) return cb({ok:false,error:"لازم يفضل مواطنين على الأقل."});
     r.phase="story"; r.story=makeStory(); r.votes={};
     const shuffled=[...r.players].sort(()=>Math.random()-.5);
-    const mafiaCount=Math.min(r.settings.mafiaCount, Math.max(1, Math.floor(r.players.length/3)));
-    shuffled.forEach((p,i)=>{ const original=r.players.find(x=>x.id===p.id); original.role=i<mafiaCount?"مافيا":"مواطن"; original.character=["مدير الشركة","المحاسب","المصور","المحامي","الموظف الجديد","صاحب المكان","مسؤول الأمن","الصحفي","الطباخ","المساعد","المستثمر","الجار"][r.players.indexOf(original)] || "شخصية غامضة"; });
+    const mafiaCount=actualMafia;
+    shuffled.forEach((p,i)=>{ const original=r.players.find(x=>x.id===p.id); const character=characters[r.players.indexOf(original)%characters.length]; original.role=i<mafiaCount?"مافيا":"مواطن"; original.character=character[0]; original.bio=character[1]+" "+r.story.intro; });
     emitRoom(r); sendPrivate(r); cb({ok:true});
   });
 
@@ -130,15 +154,17 @@ io.on("connection", socket => {
   });
 
   socket.on("disconnect", () => {
-    for(const r of rooms.values()){
-      const i=r.players.findIndex(p=>p.id===socket.id);
-      if(i>=0){
-        r.players.splice(i,1);
-        if(!r.players.length){rooms.delete(r.code);continue;}
-        if(r.hostId===socket.id) r.hostId=r.players[0].id;
-        emitRoom(r);
-      }
-    }
+    const token=socket.data.playerToken; if(!token) return;
+    const info=reconnectTokens.get(token), r=info&&rooms.get(info.code); if(!r) return;
+    const p=r.players.find(x=>x.token===token); if(!p) return;
+    p.connected=false; emitRoom(r); io.to(r.code).emit("player:disconnected",{name:p.name});
+    const timer=setTimeout(()=>{
+      const still=rooms.get(r.code); if(!still) return;
+      const idx=still.players.findIndex(x=>x.token===token);
+      if(idx>=0){ const [gone]=still.players.splice(idx,1); reconnectTokens.delete(token); if(still.hostId===gone.id && still.players.length) still.hostId=still.players[0].id; emitRoom(still); }
+      disconnectTimers.delete(token);
+    },RECONNECT_GRACE_MS);
+    disconnectTimers.set(token,timer);
   });
 });
 
