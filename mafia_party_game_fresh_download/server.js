@@ -61,7 +61,7 @@ io.on("connection", socket => {
     const player=room?.players.find(p=>p.token===resumeToken);
     if(player){
       const oldId=player.id; if(oldId!==socket.id) io.sockets.sockets.get(oldId)?.leave(room.code);
-      player.id=socket.id; player.connected=true; socket.data.playerToken=resumeToken; socket.join(room.code);
+      player.id=socket.id; if(room.hostId===oldId) room.hostId=socket.id; player.connected=true; socket.data.playerToken=resumeToken; socket.join(room.code);
       const timer=disconnectTimers.get(resumeToken); if(timer) clearTimeout(timer); disconnectTimers.delete(resumeToken);
       emitRoom(room); socket.emit("room:resumed",{code:room.code,room:publicRoom(room)});
       if(room.phase!=="lobby") sendPrivate({players:[player]});
@@ -101,7 +101,7 @@ io.on("connection", socket => {
 
   socket.on("host:settings", ({code,mafiaCount}) => {
     const r=rooms.get(code); if(!r || r.hostId!==socket.id || r.phase!=="lobby") return;
-    r.settings.mafiaCount=Math.max(1,Math.min(5,Number(mafiaCount)||1, r.players.length-2)); emitRoom(r);
+    r.settings.mafiaCount=Math.max(1,Math.min(5,Number(mafiaCount)||1)); emitRoom(r);
   });
 
   socket.on("host:kick", ({code,playerId}) => {
@@ -116,8 +116,8 @@ io.on("connection", socket => {
     if(!r || r.hostId!==socket.id) return cb({ok:false,error:"المضيف بس يقدر يبدأ الجيم."});
     if(r.players.length<3) return cb({ok:false,error:"محتاجين 3 لاعبين على الأقل."});
     if(!r.players.every(p=>p.ready || p.id===r.hostId)) return cb({ok:false,error:"مش كل اللاعبين جاهزين. استنى لما الكل يضغط Ready."});
-    const actualMafia=Math.max(1,Math.min(5,Number(r.settings.mafiaCount)||1,r.players.length-2));
-    if(r.players.length-actualMafia<2) return cb({ok:false,error:"لازم يفضل مواطنين على الأقل."});
+    const actualMafia=Math.max(1,Math.min(5,Number(r.settings.mafiaCount)||1));
+    if(actualMafia>r.players.length-2) return cb({ok:false,error:`عدد المافيا كبير. مع ${r.players.length} لاعبين، أقصى عدد هو ${r.players.length-2}.`});
     r.phase="story"; r.story=makeStory(); r.votes={};
     const shuffled=[...r.players].sort(()=>Math.random()-.5);
     const mafiaCount=actualMafia;
