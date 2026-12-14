@@ -61,7 +61,7 @@ io.on("connection", socket => {
     const player=room?.players.find(p=>p.token===resumeToken);
     if(player){
       const oldId=player.id; if(oldId!==socket.id) io.sockets.sockets.get(oldId)?.leave(room.code);
-      player.id=socket.id; if(room.hostId===oldId) room.hostId=socket.id; player.connected=true; socket.data.playerToken=resumeToken; socket.join(room.code);
+      player.id=socket.id; if(room.hostId===oldId) room.hostId=socket.id; player.connected=true; socket.data.playerToken=resumeToken; io.to(room.code).emit("player:reconnected",{name:player.name}); socket.join(room.code);
       const timer=disconnectTimers.get(resumeToken); if(timer) clearTimeout(timer); disconnectTimers.delete(resumeToken);
       emitRoom(room); socket.emit("room:resumed",{code:room.code,room:publicRoom(room)});
       if(room.phase!=="lobby") sendPrivate({players:[player]});
@@ -108,7 +108,7 @@ io.on("connection", socket => {
     const r=rooms.get(code); if(!r || r.hostId!==socket.id || r.phase!=="lobby") return;
     if(playerId===r.hostId) return;
     const idx=r.players.findIndex(p=>p.id===playerId);
-    if(idx>=0){ const [p]=r.players.splice(idx,1); io.to(p.id).emit("room:kicked"); io.sockets.sockets.get(p.id)?.leave(code); emitRoom(r); }
+    if(idx>=0){ const [p]=r.players.splice(idx,1); reconnectTokens.delete(p.token); const timer=disconnectTimers.get(p.token); if(timer) clearTimeout(timer); disconnectTimers.delete(p.token); io.to(p.id).emit("room:kicked"); io.sockets.sockets.get(p.id)?.leave(code); emitRoom(r); }
   });
 
   socket.on("game:start", ({code}, cb=()=>{}) => {
@@ -133,15 +133,21 @@ io.on("connection", socket => {
 
   socket.on("game:vote", ({code,targetId}, cb=()=>{}) => {
     const r=rooms.get(code); if(!r || r.phase!=="voting") return cb({ok:false,error:"التصويت مش مفتوح."});
+    const voter=r.players.find(p=>p.id===socket.id && !p.eliminated); if(!voter) return cb({ok:false,error:"مش مسموحلك تصوت دلوقتي."});
+    const target=r.players.find(p=>p.id===targetId && !p.eliminated); if(!target) return cb({ok:false,error:"اللاعب ده مش متاح للتصويت."});
     r.votes[socket.id]=targetId; cb({ok:true});
     io.to(code).emit("game:vote-progress",{count:Object.keys(r.votes).length,total:r.players.length});
-    if(Object.keys(r.votes).length>=r.players.length){
+    const alive=r.players.filter(p=>!p.eliminated);
+    if(Object.keys(r.votes).length>=alive.length){
       const counts={}; Object.values(r.votes).forEach(id=>counts[id]=(counts[id]||0)+1);
       const top=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
       const eliminated=r.players.find(p=>p.id===top?.[0]);
       if(eliminated) eliminated.eliminated=true;
+      const mafiaLeft=r.players.filter(p=>p.role==="مافيا"&&!p.eliminated).length;
+      const citizensLeft=r.players.filter(p=>p.role==="مواطن"&&!p.eliminated).length;
+      const winner=mafiaLeft===0?"المواطنين":mafiaLeft>=citizensLeft?"المافيا":null;
       r.phase="results";
-      io.to(code).emit("game:result",{eliminated:eliminated?{name:eliminated.name,role:eliminated.role}:null,clue:"فيه تفصيلة صغيرة في رواية حد من الموجودين مش راكبة مع باقي الأحداث."});
+      io.to(code).emit("game:result",{eliminated:eliminated?{name:eliminated.name,role:eliminated.role}:null,winner,clue:"فيه تفصيلة صغيرة في رواية حد من الموجودين مش راكبة مع باقي الأحداث."});
       emitRoom(r);
     }
   });
@@ -149,7 +155,7 @@ io.on("connection", socket => {
   socket.on("game:new", ({code}, cb=()=>{}) => {
     const r=rooms.get(code); if(!r || r.hostId!==socket.id) return cb({ok:false,error:"المضيف بس يقدر يبدأ جولة جديدة."});
     r.phase="lobby"; r.story=null; r.votes={};
-    r.players.forEach(p=>{p.ready=p.id===r.hostId; delete p.role; delete p.character; delete p.eliminated;});
+    r.players.forEach(p=>{p.ready=p.id===r.hostId; delete p.role; delete p.character; delete p.bio; delete p.eliminated;});
     emitRoom(r); cb({ok:true});
   });
 
