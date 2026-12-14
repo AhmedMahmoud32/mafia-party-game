@@ -12,3 +12,6 @@
 #readyBtn{font-weight:800}
 #readyBtn:not(.hidden){transition:background .2s ease}
 @media(max-width:640px){.player-bar{margin:0 12px 12px}.lobby-layout{gap:16px}}
+
+/* Host moderation and readable player states */
+.player-details{min-width:0;flex:1}.ready-dot.is-ready{color:#35d28a}.kick-btn{width:auto;margin:0;padding:5px 9px;font-size:11px;background:#51232b;border:1px solid #8f3c48;color:#ffdfe2;flex:none}.player.eliminated{opacity:.55}.player-meta{line-height:1.6}
