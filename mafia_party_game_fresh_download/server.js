@@ -28,7 +28,7 @@ function publicRoom(room) {
     hostId: room.hostId,
     phase: room.phase,
     settings: room.settings,
-    players: room.players.map(p => ({ id:p.id, name:p.name, ready:p.ready, isHost:p.id===room.hostId, connected:p.connected!==false })),
+    players: room.players.map(p => ({ id:p.id, name:p.name, ready:p.ready, isHost:p.id===room.hostId, connected:p.connected!==false, eliminated:!!p.eliminated })),
     story: room.story ? { title:room.story.title, intro:room.story.intro } : null,
     votes: room.votes ? Object.keys(room.votes).length : 0
   };
@@ -36,11 +36,14 @@ function publicRoom(room) {
 function emitRoom(room) { io.to(room.code).emit("room:update", publicRoom(room)); }
 function makeStory() {
   const stories = [
-    {title:"سر اختفاء العقد", intro:"في شركة عائلية، اختفى عقد بيع مهم قبل توقيعه بساعات. كل الموجودين عندهم سبب يخفوا الحقيقة."},
-    {title:"ليلة في الفندق", intro:"خلال حفلة افتتاح فندق قديم، اتسرقت قطعة أثرية من الخزنة. كاميرات المراقبة وقفت بشكل غريب."},
-    {title:"آخر اجتماع", intro:"في مكتب إنتاج مسلسل، اتلقى المنتج رسالة تهديد قبل ما يختفي ملف الحلقة الأخيرة. كل فريق العمل تحت الشبهة."},
-    {title:"شنطة الفلوس", intro:"شنطة فيها مبلغ كبير اختفت من كواليس مؤتمر خيري. كل شخص كان قريب من المكان وعنده حكاية مختلفة."},
-    {title:"مشكلة في العمارة", intro:"سكان عمارة واحدة اتجمعوا بعد ما اختفت ورقة ملكية الشقة الأخيرة. الخلافات القديمة رجعت للسطح."}
+    {title:"سر اختفاء العقد", intro:"في شركة عائلية، اختفى عقد بيع مهم قبل توقيعه بساعات. كل الموجودين عندهم سبب يخفوا الحقيقة.", clue:"نسخة العقد اتصورت بعد ما المكتب اتقفل، والصورة فيها انعكاس ساعة حائط."},
+    {title:"ليلة في الفندق", intro:"خلال افتتاح فندق قديم، اختفت قطعة أثرية من الخزنة. كاميرات المراقبة وقفت بشكل غريب.", clue:"سجل المصعد يثبت إن شخصاً قال إنه كان في القاعة لكنه طلع للطابق الأخير."},
+    {title:"آخر اجتماع", intro:"في مكتب إنتاج مسلسل، اختفى ملف الحلقة الأخيرة بعد رسالة تهديد. كل فريق العمل تحت الشبهة.", clue:"ورقة الملاحظات عليها أثر حبر أزرق مش موجود في أقلام غرفة الاجتماعات."},
+    {title:"شنطة الفلوس", intro:"شنطة فيها مبلغ كبير اختفت من كواليس مؤتمر خيري. كل شخص عنده رواية مختلفة.", clue:"ختم الشنطة سليم، لكن ترتيب الأوراق بداخلها اتغير."},
+    {title:"مشكلة في العمارة", intro:"سكان عمارة واحدة اتجمعوا بعد اختفاء ورقة ملكية الشقة الأخيرة. الخلافات القديمة رجعت للسطح.", clue:"عداد النور سجل استهلاكاً في شقة قال صاحبها إنها كانت فاضية."},
+    {title:"رسالة منتصف الليل", intro:"وصلت رسالة مجهولة لكل الموجودين في الاستوديو قبل اختفاء هاتف المخرج.", clue:"الرسالة اتبعت من شبكة الواي فاي الخاصة بالضيوف."},
+    {title:"مفتاح المخزن", intro:"مفتاح مخزن التحف اختفى يوم جرد المكان، وكل العاملين أكدوا إنهم ما قربوش منه.", clue:"المفتاح البديل عليه خدش حديث ورائحة منظف ليمون."},
+    {title:"عيد ميلاد غامض", intro:"وسط حفلة عيد ميلاد مفاجئة، اختفت هدية ثمينة واتبدلت بطرد فاضي.", clue:"شريط الهدية من نفس لفة الشريط الموجودة في مكتب الإدارة."}
   ];
   return stories[Math.floor(Math.random()*stories.length)];
 }
@@ -119,35 +122,41 @@ io.on("connection", socket => {
     const actualMafia=Math.max(1,Math.min(5,Number(r.settings.mafiaCount)||1));
     if(actualMafia>r.players.length-2) return cb({ok:false,error:`عدد المافيا كبير. مع ${r.players.length} لاعبين، أقصى عدد هو ${r.players.length-2}.`});
     r.phase="story"; r.story=makeStory(); r.votes={};
-    const shuffled=[...r.players].sort(()=>Math.random()-.5);
+    const shuffled=[...r.players];
+    for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+    const shuffledCharacters=[...characters];
+    for(let i=shuffledCharacters.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffledCharacters[i],shuffledCharacters[j]]=[shuffledCharacters[j],shuffledCharacters[i]];}
     const mafiaCount=actualMafia;
-    shuffled.forEach((p,i)=>{ const original=r.players.find(x=>x.id===p.id); const character=characters[r.players.indexOf(original)%characters.length]; original.role=i<mafiaCount?"مافيا":"مواطن"; original.character=character[0]; original.bio=character[1]+" "+r.story.intro; });
+    shuffled.forEach((p,i)=>{const original=r.players.find(x=>x.id===p.id);const character=shuffledCharacters[i%shuffledCharacters.length];original.role=i<mafiaCount?"مافيا":"مواطن";original.character=character[0];original.bio=character[1]+" "+r.story.intro;original.eliminated=false;});
     emitRoom(r); sendPrivate(r); cb({ok:true});
   });
 
   socket.on("game:phase", ({code,phase}) => {
     const r=rooms.get(code); if(!r || r.hostId!==socket.id) return;
-    if(["discussion","voting","results"].includes(phase)) r.phase=phase;
-    emitRoom(r);
+    const allowed={story:["discussion"],discussion:["voting"],results:["voting"]};
+    if((allowed[r.phase]||[]).includes(phase)){r.phase=phase;if(phase==="voting")r.votes={};emitRoom(r);}
   });
 
   socket.on("game:vote", ({code,targetId}, cb=()=>{}) => {
     const r=rooms.get(code); if(!r || r.phase!=="voting") return cb({ok:false,error:"التصويت مش مفتوح."});
     const voter=r.players.find(p=>p.id===socket.id && !p.eliminated); if(!voter) return cb({ok:false,error:"مش مسموحلك تصوت دلوقتي."});
-    const target=r.players.find(p=>p.id===targetId && !p.eliminated); if(!target) return cb({ok:false,error:"اللاعب ده مش متاح للتصويت."});
+    const target=r.players.find(p=>p.id===targetId && !p.eliminated && p.id!==socket.id); if(!target) return cb({ok:false,error:"اختار لاعب تاني لسه في اللعبة."});
+    if(Object.prototype.hasOwnProperty.call(r.votes,socket.id)) return cb({ok:false,error:"صوتك اتسجل بالفعل."});
     r.votes[socket.id]=targetId; cb({ok:true});
-    io.to(code).emit("game:vote-progress",{count:Object.keys(r.votes).length,total:r.players.length});
     const alive=r.players.filter(p=>!p.eliminated);
+    io.to(code).emit("game:vote-progress",{count:Object.keys(r.votes).length,total:alive.length});
     if(Object.keys(r.votes).length>=alive.length){
-      const counts={}; Object.values(r.votes).forEach(id=>counts[id]=(counts[id]||0)+1);
-      const top=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
-      const eliminated=r.players.find(p=>p.id===top?.[0]);
+      const counts={};Object.values(r.votes).forEach(id=>counts[id]=(counts[id]||0)+1);
+      const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+      const isTie=ranked.length>1&&ranked[0][1]===ranked[1][1];
+      const eliminated=isTie?null:r.players.find(p=>p.id===ranked[0]?.[0]);
       if(eliminated) eliminated.eliminated=true;
       const mafiaLeft=r.players.filter(p=>p.role==="مافيا"&&!p.eliminated).length;
       const citizensLeft=r.players.filter(p=>p.role==="مواطن"&&!p.eliminated).length;
       const winner=mafiaLeft===0?"المواطنين":mafiaLeft>=citizensLeft?"المافيا":null;
       r.phase="results";
-      io.to(code).emit("game:result",{eliminated:eliminated?{name:eliminated.name,role:eliminated.role}:null,winner,clue:"فيه تفصيلة صغيرة في رواية حد من الموجودين مش راكبة مع باقي الأحداث."});
+      io.to(code).emit("game:result",{eliminated:eliminated?{name:eliminated.name,role:eliminated.role}:null,tie:isTie,winner,clue:r.story?.clue||"فيه تفصيلة صغيرة في رواية حد من الموجودين مش راكبة مع باقي الأحداث."});
+      if(winner){io.to(code).emit("game:final",{winner,players:r.players.map(p=>({name:p.name,character:p.character,role:p.role,eliminated:!!p.eliminated,bio:p.bio}))});}
       emitRoom(r);
     }
   });
