@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>مين المافيا؟ | Mafia Party</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="bg-glow"></div>
+<header><div class="brand"><span class="brand-mark">♠</span><span>MAFIA <b>PARTY</b></span></div><span class="tag">لعبة صحاب • Social deduction</span></header>
+<main>
+  <section id="home" class="panel hero">
+    <div class="eyebrow">THE CITY HAS A SECRET</div><h1>مين <em>المافيا</em>؟</h1>
+    <p class="lead">كل واحد عنده حكاية... بس واحد فيكم مش بيقول الحقيقة.</p>
+    <div class="home-grid">
+      <div class="form-card"><h2>ابدأ لعبتك</h2><label for="playerName">اسمك / Your name</label><input id="playerName" maxlength="18" placeholder="اكتب اسمك هنا">
+        <button id="createBtn" class="primary">＋ اعمل أوضة Create Room</button>
+        <div class="split"><span>أو ادخل بكود</span></div>
+        <label for="roomCode">Room Code</label><input id="roomCode" maxlength="6" placeholder="مثال: A7K9Q2" dir="ltr">
+        <button id="joinBtn" class="secondary">دخول أوضة Join Room ←</button><p id="homeError" class="error"></p>
+      </div>
+      <div class="poster"><div class="poster-stamp">CASE FILE<br><b>001</b></div><div class="silhouette">♟</div><div class="poster-copy"><small>ONE NIGHT. ONE SECRET.</small><strong>ثق في مين؟</strong><span>اختبر أصحابك واكتشف الحقيقة</span></div></div>
+    </div>
+  </section>
+
+  <section id="lobby" class="panel hidden">
+    <div class="section-head"><div><div class="eyebrow">PRIVATE GAME ROOM</div><h2>الأوضة بتاعتكم <small>Waiting Room</small></h2></div><span class="live-pill">● LIVE</span></div>
+    <div class="room-code-box"><div><small>كود الأوضة / ROOM CODE</small><strong id="roomCodeDisplay">------</strong></div><button id="copyBtn" class="secondary">نسخ الكود Copy</button></div>
+    <p class="hint">ابعت الكود لأصحابك عشان يدخلوا نفس الأوضة.</p>
+    <div class="lobby-layout"><div><div class="list-head"><h3>اللاعبين <small id="playerCount">0/12</small></h3><span>Players</span></div><div id="players" class="players"></div></div>
+      <aside class="host-box"><div class="host-icon">♛</div><h3>إعدادات المضيف <small>Host controls</small></h3><label for="mafiaCount">عدد المافيا</label><select id="mafiaCount"><option value="1">1 Mafia</option><option value="2">2 Mafia</option><option value="3">3 Mafia</option></select><button id="readyBtn" class="secondary">أنا جاهز Ready</button><button id="startBtn" class="primary">ابدأ اللعبة Start Game</button><p id="lobbyError" class="error"></p><p class="hint">لازم 4 لاعبين على الأقل وكلهم يكونوا جاهزين.</p></aside>
+    </div>
+  </section>
+
+  <section id="game" class="panel hidden">
+    <div class="section-head"><div><div class="eyebrow">THE CASE IS OPEN</div><h2 id="phaseTitle">ملف القضية</h2></div><span class="live-pill">● IN GAME</span></div>
+    <article class="story-card"><div class="eyebrow">CASE FILE</div><h2 id="storyTitle"></h2><p id="storyIntro"></p></article>
+    <article id="privateCard" class="private-card hidden"><div class="eyebrow">PRIVATE IDENTITY • هويتك السرية</div><h2 id="characterName"></h2><div class="role-pill" id="roleName"></div><p id="privateHint"></p><p id="teammates"></p></article>
+    <div class="game-actions"><button id="discussionBtn" class="secondary">ابدأ المناقشة Discussion</button><button id="votingBtn" class="primary">افتح التصويت Voting</button><button id="newGameBtn" class="secondary hidden">جولة جديدة New Game</button></div>
+    <div id="voteArea" class="vote-area hidden"><h3>مين تشك فيه؟ Vote a player</h3><div id="votePlayers" class="players"></div><p id="voteStatus" class="hint"></p></div>
+    <div id="resultBox" class="result-box hidden"></div>
+  </section>
+  <div id="toast" class="toast" role="status"></div>
+</main>
+<footer>MAFIA PARTY <span>•</span> خلي بالك... كل كلمة ممكن تفضحك.</footer>
+<script src="/socket.io/socket.io.js"></script><script src="/app.js"></script>
+</body></html>
