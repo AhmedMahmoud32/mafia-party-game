@@ -28,13 +28,13 @@ function publicRoom(room) {
     hostId: room.hostId,
     phase: room.phase,
     settings: room.settings,
-    players: room.players.map(p => ({ id:p.id, name:p.name, ready:p.ready, isHost:p.id===room.hostId, connected:p.connected!==false, eliminated:!!p.eliminated })),
+    players: room.players.map(p => ({ id:p.id, name:p.name, ready:p.ready, isHost:p.id===room.hostId, connected:p.connected!==false, eliminated:!!p.eliminated, character:room.phase!=="lobby"?(p.character||null):null })),
     story: room.story ? { title:room.story.title, intro:room.story.intro } : null,
     votes: room.votes ? Object.keys(room.votes).length : 0
   };
 }
 function emitRoom(room) { io.to(room.code).emit("room:update", publicRoom(room)); }
-function makeStory() {
+function makeStory(playerCount=3) {
   const stories = [
     {title:"سر اختفاء العقد", intro:"في شركة عائلية، اختفى عقد بيع مهم قبل توقيعه بساعات. كل الموجودين عندهم سبب يخفوا الحقيقة.", clue:"نسخة العقد اتصورت بعد ما المكتب اتقفل، والصورة فيها انعكاس ساعة حائط."},
     {title:"ليلة في الفندق", intro:"خلال افتتاح فندق قديم، اختفت قطعة أثرية من الخزنة. كاميرات المراقبة وقفت بشكل غريب.", clue:"سجل المصعد يثبت إن شخصاً قال إنه كان في القاعة لكنه طلع للطابق الأخير."},
@@ -45,7 +45,7 @@ function makeStory() {
     {title:"مفتاح المخزن", intro:"مفتاح مخزن التحف اختفى يوم جرد المكان، وكل العاملين أكدوا إنهم ما قربوش منه.", clue:"المفتاح البديل عليه خدش حديث ورائحة منظف ليمون."},
     {title:"عيد ميلاد غامض", intro:"وسط حفلة عيد ميلاد مفاجئة، اختفت هدية ثمينة واتبدلت بطرد فاضي.", clue:"شريط الهدية من نفس لفة الشريط الموجودة في مكتب الإدارة."}
   ];
-  return stories[Math.floor(Math.random()*stories.length)];
+  const story={...stories[Math.floor(Math.random()*stories.length)]}; const scale=playerCount<=5?"القضية فيها عدد قليل من المشتبه فيهم، وكل تفصيلة مهمة.":playerCount<=10?"فيه مجموعة كبيرة من الشهود، وكل واحد عنده جزء من الحقيقة.":"القضية متشعبة وفيها أكتر من دائرة علاقات؛ ركزوا في التوقيت والتفاصيل الصغيرة."; story.intro += " "+scale+` عدد المشاركين في القضية: ${playerCount}.`; return story;
 }
 function sendPrivate(room) {
   for (const p of room.players) {
@@ -121,7 +121,7 @@ io.on("connection", socket => {
     if(!r.players.every(p=>p.ready || p.id===r.hostId)) return cb({ok:false,error:"مش كل اللاعبين جاهزين. استنى لما الكل يضغط Ready."});
     const actualMafia=Math.max(1,Math.min(5,Number(r.settings.mafiaCount)||1));
     if(actualMafia>r.players.length-2) return cb({ok:false,error:`عدد المافيا كبير. مع ${r.players.length} لاعبين، أقصى عدد هو ${r.players.length-2}.`});
-    r.phase="story"; r.story=makeStory(); r.votes={};
+    r.phase="story"; r.story=makeStory(r.players.length); r.votes={}; r.round=1; r.winner=null;
     const shuffled=[...r.players];
     for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
     const shuffledCharacters=[...characters];
@@ -133,8 +133,7 @@ io.on("connection", socket => {
 
   socket.on("game:phase", ({code,phase}) => {
     const r=rooms.get(code); if(!r || r.hostId!==socket.id) return;
-    const allowed={story:["discussion"],discussion:["voting"],results:["voting"]};
-    if((allowed[r.phase]||[]).includes(phase)){r.phase=phase;if(phase==="voting")r.votes={};emitRoom(r);}
+    if(phase==="voting" && (r.phase==="story" || (r.phase==="results" && !r.winner))){const wasResults=r.phase==="results";r.phase="voting";r.round=(r.round||1)+(wasResults?1:0);r.votes={};io.to(code).emit("game:round",{round:r.round});io.to(code).emit("game:clear-result");emitRoom(r);}
   });
 
   socket.on("game:vote", ({code,targetId}, cb=()=>{}) => {
@@ -154,8 +153,8 @@ io.on("connection", socket => {
       const mafiaLeft=r.players.filter(p=>p.role==="مافيا"&&!p.eliminated).length;
       const citizensLeft=r.players.filter(p=>p.role==="مواطن"&&!p.eliminated).length;
       const winner=mafiaLeft===0?"المواطنين":mafiaLeft>=citizensLeft?"المافيا":null;
-      r.phase="results";
-      io.to(code).emit("game:result",{eliminated:eliminated?{name:eliminated.name,role:eliminated.role}:null,tie:isTie,winner,clue:r.story?.clue||"فيه تفصيلة صغيرة في رواية حد من الموجودين مش راكبة مع باقي الأحداث."});
+      r.phase="results";r.winner=winner||null;
+      io.to(code).emit("game:result",{round:r.round||1,eliminated:eliminated?{name:eliminated.name,role:eliminated.role}:null,tie:isTie,winner,clue:r.story?.clue||"فيه تفصيلة صغيرة في رواية حد من الموجودين مش راكبة مع باقي الأحداث."});
       if(winner){io.to(code).emit("game:final",{winner,players:r.players.map(p=>({name:p.name,character:p.character,role:p.role,eliminated:!!p.eliminated,bio:p.bio}))});}
       emitRoom(r);
     }
@@ -163,10 +162,12 @@ io.on("connection", socket => {
 
   socket.on("game:new", ({code}, cb=()=>{}) => {
     const r=rooms.get(code); if(!r || r.hostId!==socket.id) return cb({ok:false,error:"المضيف بس يقدر يبدأ جولة جديدة."});
-    r.phase="lobby"; r.story=null; r.votes={};
-    r.players.forEach(p=>{p.ready=p.id===r.hostId; delete p.role; delete p.character; delete p.bio; delete p.eliminated;});
+    r.phase="lobby"; r.story=null; r.votes={};r.winner=null;r.round=0;
+    r.players.forEach(p=>{p.ready=false; delete p.role; delete p.character; delete p.bio; delete p.eliminated;});
     emitRoom(r); cb({ok:true});
   });
+
+  socket.on("room:exit", ({code}, cb=()=>{}) => {const r=rooms.get(code);if(!r)return cb({ok:true});const idx=r.players.findIndex(p=>p.id===socket.id);if(idx<0)return cb({ok:true});const [p]=r.players.splice(idx,1);reconnectTokens.delete(p.token);const timer=disconnectTimers.get(p.token);if(timer)clearTimeout(timer);disconnectTimers.delete(p.token);if(r.hostId===socket.id&&r.players.length)r.hostId=r.players[0].id;socket.leave(code);emitRoom(r);if(!r.players.length)rooms.delete(code);cb({ok:true});});
 
   socket.on("disconnect", () => {
     const token=socket.data.playerToken; if(!token) return;
