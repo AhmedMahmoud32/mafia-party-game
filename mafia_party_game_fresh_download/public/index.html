@@ -29,7 +29,7 @@
     <div class="room-code-box"><div><small>كود الأوضة / ROOM CODE</small><strong id="roomCodeDisplay">------</strong></div><button id="copyBtn" class="secondary">نسخ الكود Copy</button></div>
     <p class="hint">ابعت الكود لأصحابك عشان يدخلوا نفس الأوضة.</p>
     <div class="lobby-layout"><div><div class="list-head"><h3>اللاعبين <small id="playerCount">0/20</small></h3><span>Players</span></div><div id="players" class="players"></div></div>
-      <aside class="host-box"><div class="host-icon">♛</div><h3>إعدادات المضيف <small>Host controls</small></h3><label for="mafiaCount">عدد المافيا</label><select id="mafiaCount"><option value="1">1 Mafia</option><option value="2">2 Mafia</option><option value="3">3 Mafia</option><option value="4">4 Mafia</option><option value="5">5 Mafia</option></select><button id="readyBtn" class="secondary">أنا جاهز Ready</button><button id="startBtn" class="primary">ابدأ اللعبة Start Game</button><p id="lobbyError" class="error"></p><p class="hint">لازم 3 لاعبين على الأقل، وكل اللاعبين غير المضيف يكونوا جاهزين. لازم يفضل مواطنين على الأقل.</p></aside>
+      <aside class="host-box"><div class="host-icon">♛</div><h3>إعدادات المضيف <small>Host controls</small></h3><label for="mafiaCount">عدد المافيا</label><select id="mafiaCount"><option value="1">1 Mafia</option><option value="2">2 Mafia</option><option value="3">3 Mafia</option><option value="4">4 Mafia</option><option value="5">5 Mafia</option></select><button id="readyBtn" class="secondary">أنا جاهز Ready</button><button id="startBtn" class="primary">ابدأ اللعبة Start Game</button><p id="lobbyError" class="error"></p><p id="lobbyWaiting" class="hint hidden">مستنيين المضيف يبدأ اللعبة بعد ما الكل يضغط جاهز.</p><p class="hint">لازم 3 لاعبين على الأقل، وكل اللاعبين غير المضيف يكونوا جاهزين. لازم يفضل مواطنين على الأقل.</p></aside>
     </div>
   </section>
 
@@ -37,8 +37,8 @@
     <div class="section-head"><div><div class="eyebrow">THE CASE IS OPEN</div><h2 id="phaseTitle">ملف القضية</h2></div><span class="live-pill">● IN GAME</span></div>
     <article class="story-card"><div class="eyebrow">CASE FILE</div><h2 id="storyTitle"></h2><p id="storyIntro"></p></article>
     <article id="privateCard" class="private-card hidden"><div class="eyebrow">PRIVATE IDENTITY • هويتك السرية</div><h2 id="characterName"></h2><div class="role-pill" id="roleName"></div><p id="privateHint"></p><p id="teammates"></p></article>
-    <div class="game-actions"><button id="discussionBtn" class="secondary">ابدأ المناقشة Discussion</button><button id="votingBtn" class="primary">افتح التصويت Voting</button><button id="newGameBtn" class="secondary hidden">جولة جديدة New Game</button></div>
-    <div id="voteArea" class="vote-area hidden"><h3>مين تشك فيه؟ Vote a player</h3><div id="votePlayers" class="players"></div><p id="voteStatus" class="hint"></p></div>
+    <div class="game-actions"><button id="votingBtn" class="primary">ابدأ التصويت Start Voting</button><button id="nextRoundBtn" class="primary hidden">ابدأ جولة التصويت التالية Next Round</button><button id="newGameBtn" class="secondary hidden">ابدأ لعبة جديدة Start New Game</button><button id="playAgainBtn" class="primary hidden">العب مرة تانية Play Again</button><button id="exitRoomBtn" class="secondary">اخرج من الأوضة Exit Room</button></div>
+    <p id="waitingMessage" class="hint hidden">هنستنى المضيف يبدأ التصويت.</p><p id="nextRoundWaiting" class="hint hidden">هنستنى المضيف يبدأ جولة التصويت التالية.</p><div id="voteArea" class="vote-area hidden"><h3>مين تشك فيه؟ Vote a player</h3><div id="votePlayers" class="players"></div><p id="voteStatus" class="hint"></p></div>
     <div id="resultBox" class="result-box hidden"></div>
   </section>
   <div id="toast" class="toast" role="status"></div>
