@@ -47,32 +47,23 @@ function makeStory(playerCount=3) {
   ];
   const c=cases[Math.floor(Math.random()*cases.length)];
   const scale=playerCount<=5?"ملف محدود: الأدلة قليلة نسبياً، وكل تفصيلة قد تحمل أكثر من معنى.":playerCount<=10?"ملف متوسط: روايات متقاطعة وتوقيتات متضاربة، لا تعتمدوا على شاهد واحد.":"ملف واسع: توجد مسارات جانبية وشهادات متعارضة؛ ابحثوا عن التفصيلة التي تربطها جميعاً.";
-  return {...c,intro:c.intro+" "+scale,clue:"راجعوا ترتيب الأحداث، لا مجرد الأشخاص الذين ظهروا في الدليل.",evidence:c.evidence.map((e,i)=>({type:e[0],title:"الدليل "+(i+1),body:e[1]})),relations:[],hasRelations:Math.random()<0.55};
+  return {...c,intro:c.intro,clue:"راجعوا ترتيب الأحداث، لا مجرد الأشخاص الذين ظهروا في الدليل.",evidence:c.evidence.map((e,i)=>({type:e[0],title:"الدليل "+(i+1),body:e[1]})),relations:[],hasRelations:Math.random()<0.55};
 }
 function attachCaseCast(story, players) {
   if(!story || !players.length) return;
-  const shuffled=[...players].sort(()=>Math.random()-.5);
-  const count=Math.min(players.length,Math.max(3,Math.ceil(players.length*.55)));
-  const suspects=shuffled.slice(0,count);
-  const culprit=suspects[Math.floor(Math.random()*suspects.length)];
-  story.culpritId=culprit.id;
-  story.culpritName=culprit.name;
-  story.culpritCharacter=culprit.character;
-  story.suspectNames=suspects.map(p=>p.character);
-  const ambiguity=[
-    "آخر ظهور موثق كان قريباً من موقع الواقعة، لكن السجل لا يثبت إن كان الدخول أو الخروج.",
-    "روايته تتفق مع جزء من التوقيت وتتناقض مع جزء آخر؛ قد يكون أخفى سبب وجوده لا الواقعة نفسها.",
-    "هناك غرض يربطه بالمكان، لكن أكثر من شخص كان يستطيع الوصول إليه.",
-    "شاهد تذكره في موضع مختلف، إلا أن الشاهد غيّر وصفه للتوقيت مرتين.",
-    "رسالة مرتبطة به فُهمت كتهديد، لكنها قد تكون اقتباساً من حديث أقدم."
-  ];
-  story.evidence=story.evidence.map((e,i)=>{
-    const a=suspects[(i*2)%suspects.length], b=suspects[(i*2+1)%suspects.length];
-    const c=suspects[(i*2+2)%suspects.length];
-    return {...e,body:e.body+" ومن الأسماء التي ظهرت في هذا الخيط: "+a.character+"، "+b.character+"، و"+c.character+". "+ambiguity[i%ambiguity.length]};
-  });
-  story.suspectNames=suspects.map(p=>p.character);
-  story.ending={title:"الحقيقة الكاملة — "+story.title,brief:story.resolution,twist:story.twist,culprit:culprit.name,culpritCharacter:culprit.character,motive:story.motive,setting:story.setting};
+  const mafia=players.filter(p=>p.role==="مافيا"), citizens=players.filter(p=>p.role==="مواطن");
+  const commonGoal=Math.random()<0.45, sharedMotive=story.motive;
+  const citizenMotives=["كان يريد منع كشف خطأ قديم يهدد مستقبله.","كان يخشى خسارة ميراث أو شراكة لو ظهرت الحقيقة.","كان يحاول حماية شخص قريب منه من فضيحة.","كان يسعى لإخفاء تصرف جانبي لا علاقة له بالجريمة.","كان لديه سبب شخصي للانتقام من الضحية، لكنه لم يشارك في التنفيذ."];
+  const secrets=["احتفظ برسالة لم يرسلها، وتوقيتها يضعه قرب مكان الواقعة.","غيّر روايته لحماية شخص آخر، لا لحماية نفسه بالضرورة.","يعرف تفصيلة عن الضحية لم يذكرها في البداية.","دخل المكان لسبب مشروع لكنه أخفى ذلك حتى لا يُساء فهمه.","ساعد شخصاً آخر دون أن يعرف خطته الحقيقية.","لديه خلاف مالي قديم مع الضحية لم يكن يعرفه بقية الحاضرين.","رأى جزءاً من الواقعة من زاوية جعلته يسيء فهم ما حدث.","أخفى دليلاً صغيراً لأنه ظن أنه سيورطه في أمر مختلف."];
+  mafia.forEach((p,i)=>{p.caseMotive=commonGoal?sharedMotive:(i===0?sharedMotive:citizenMotives[(i+1)%citizenMotives.length]);p.caseSecret=secrets[(i+2)%secrets.length];p.caseRole=i===0?"أحد مدبري الجريمة":"شريك في تنفيذ الخطة";});
+  citizens.forEach((p,i)=>{p.caseMotive=citizenMotives[i%citizenMotives.length];p.caseSecret=secrets[(i+Math.floor(Math.random()*secrets.length))%secrets.length];p.caseRole=["شاهد يخفي جزءاً من الحقيقة","صاحب مصلحة جانبية","حلقة وصل بين شخصين","شخص تم تضليله","حارس سر قديم"][i%5];});
+  const involved=[...mafia,...citizens.filter(()=>Math.random()<0.58)].sort(()=>Math.random()-.5);
+  const relationTypes=["صلة قرابة قديمة وخلاف على الميراث","زمالة عمل ومنافسة على ترقية","شراكة سابقة انتهت بخلاف مالي","عضوان في فريق رياضي وبينهما اتفاق لم يُعلن","صداقة قديمة يخفي أحد طرفيها حقيقة مهمة","علاقة مهنية بين فنان ووكيل أعماله","أحدهما وثق بالآخر ثم اكتشف أنه استُخدم"];
+  story.relations=[]; if(players.length>2&&Math.random()<0.62){const pool=[...players].sort(()=>Math.random()-.5);const n=Math.min(Math.max(1,Math.floor(players.length/4)),3);for(let i=0;i<n&&pool.length>1;i++){const a=pool.shift(),b=pool.shift();story.relations.push({a:a.character,b:b.character,detail:relationTypes[Math.floor(Math.random()*relationTypes.length)]});}}
+  const clueHooks=["سجل الوصول يثبت وجود "+(involved[0]||players[0]).character+" في النطاق، لكنه لا يثبت دخوله الغرفة.","هناك مصلحة مشتركة تربط "+(involved[1]||players[0]).character+" بشخص آخر، بينما توقيت الرسالة لا يحسم من بدأ التواصل.","أحد الشهود وصف "+(involved[2]||players[0]).character+" بأنه كان هادئاً على نحو لافت؛ وقد يكون ذلك اعتياداً لا دليلاً.","غرض مرتبط بـ"+(involved[3]||players[0]).character+" ظهر في مكان غير متوقع، لكن أكثر من شخص كان يستطيع نقله.","تتعارض رواية "+(involved[4]||players[0]).character+" مع تفصيلة صغيرة في التقرير، وقد يكون السبب ساعة غير مضبوطة."];
+  story.evidence=(story.evidence||[]).slice(0,5).map((e,i)=>({...e,title:["أثر غير مكتمل","شهادة متضاربة","سجل جانبي","تفصيلة من الموقع","معلومة ظهرت متأخراً"][i],body:e.body+" "+clueHooks[i]}));
+  story.clueDeck=story.evidence; story.evidence=[story.clueDeck[0]]; story.clueIndex=0;
+  story.ending={title:story.title,brief:story.resolution,twist:story.twist,planners:mafia.map(p=>({name:p.name,character:p.character})),motive:commonGoal?"الدافع المشترك: "+sharedMotive:mafia.map(p=>p.character+": "+p.caseMotive).join("؛ "),setting:story.setting};
 }
 function sendPrivate(room) {
   for (const p of room.players) {
@@ -162,7 +153,7 @@ io.on("connection", socket => {
 
   socket.on("game:phase", ({code,phase}) => {
     const r=rooms.get(code); if(!r || r.hostId!==socket.id) return;
-    if(phase==="voting" && (r.phase==="story" || (r.phase==="results" && !r.winner))){const wasResults=r.phase==="results";r.phase="voting";r.round=(r.round||1)+(wasResults?1:0);r.votes={};io.to(code).emit("game:round",{round:r.round});io.to(code).emit("game:clear-result");emitRoom(r);}
+    if(phase==="voting" && (r.phase==="story" || (r.phase==="results" && !r.winner))){const wasResults=r.phase==="results";r.phase="voting";r.round=(r.round||1)+(wasResults?1:0);r.votes={};if(wasResults&&r.story?.clueDeck?.[r.round-1]){r.story.clueIndex=r.round-1;r.story.evidence.push(r.story.clueDeck[r.round-1]);}io.to(code).emit("game:round",{round:r.round});io.to(code).emit("game:clear-result");emitRoom(r);}
   });
 
   socket.on("game:vote", ({code,targetId}, cb=()=>{}) => {
@@ -183,8 +174,8 @@ io.on("connection", socket => {
       const citizensLeft=r.players.filter(p=>p.role==="مواطن"&&!p.eliminated).length;
       const winner=mafiaLeft===0?"المواطنين":mafiaLeft>=citizensLeft?"المافيا":null;
       r.phase="results";r.winner=winner||null;
-      io.to(code).emit("game:result",{round:r.round||1,eliminated:eliminated?{name:eliminated.name,role:eliminated.role}:null,tie:isTie,winner,clue:r.story?.clue||"فيه تفصيلة صغيرة في رواية حد من الموجودين مش راكبة مع باقي الأحداث."});
-      if(winner){io.to(code).emit("game:final",{winner,players:r.players.map(p=>({name:p.name,character:p.character,role:p.role,eliminated:!!p.eliminated,bio:p.bio})),storyBrief:r.story?.ending||null});}
+      io.to(code).emit("game:result",{round:r.round||1,eliminated:eliminated?{name:eliminated.name,character:eliminated.character,role:eliminated.role}:null,tie:isTie,winner,clue:r.story?.evidence?.[r.story.evidence.length-1]||null});
+      if(winner){io.to(code).emit("game:final",{winner,lastEliminated:eliminated?{name:eliminated.name,character:eliminated.character,role:eliminated.role}:null,planners:r.players.filter(p=>p.role==="مافيا").map(p=>({name:p.name,character:p.character})),players:r.players.map(p=>({name:p.name,character:p.character,role:p.role,eliminated:!!p.eliminated,bio:p.bio,caseRole:p.caseRole,secret:p.caseSecret,motive:p.caseMotive})),storyBrief:r.story?.ending||null});}
       emitRoom(r);
     }
   });
@@ -198,7 +189,15 @@ io.on("connection", socket => {
     emitRoom(r); cb({ok:true});
   });
 
-  socket.on("room:exit", ({code}, cb=()=>{}) => {const r=rooms.get(code);if(!r)return cb({ok:true});const idx=r.players.findIndex(p=>p.id===socket.id);if(idx<0)return cb({ok:true});const [p]=r.players.splice(idx,1);reconnectTokens.delete(p.token);const timer=disconnectTimers.get(p.token);if(timer)clearTimeout(timer);disconnectTimers.delete(p.token);if(r.hostId===socket.id&&r.players.length)r.hostId=r.players[0].id;socket.leave(code);emitRoom(r);if(!r.players.length)rooms.delete(code);cb({ok:true});});
+  function removePlayer(room, player, socketToLeave) {
+    const wasHost=room.hostId===player.id, leftName=player.name;
+    room.players=room.players.filter(x=>x.id!==player.id);reconnectTokens.delete(player.token);
+    const timer=disconnectTimers.get(player.token);if(timer)clearTimeout(timer);disconnectTimers.delete(player.token);if(room.votes)delete room.votes[player.id];
+    io.to(room.code).emit("player:left",{name:leftName});
+    if(wasHost&&room.players.length){room.hostId=room.players[0].id;io.to(room.code).emit("host:changed",{leftName,name:room.players[0].name});}
+    if(socketToLeave)socketToLeave.leave(room.code);if(room.players.length)emitRoom(room);else rooms.delete(room.code);
+  }
+  socket.on("room:exit", ({code}, cb=()=>{}) => {const r=rooms.get(code);if(!r)return cb({ok:true});const p=r.players.find(x=>x.id===socket.id);if(!p)return cb({ok:true});removePlayer(r,p,socket);cb({ok:true});});
 
   socket.on("disconnect", () => {
     const token=socket.data.playerToken; if(!token) return;
@@ -208,7 +207,7 @@ io.on("connection", socket => {
     const timer=setTimeout(()=>{
       const still=rooms.get(r.code); if(!still) return;
       const idx=still.players.findIndex(x=>x.token===token);
-      if(idx>=0){ const [gone]=still.players.splice(idx,1); reconnectTokens.delete(token); if(still.hostId===gone.id && still.players.length) still.hostId=still.players[0].id; emitRoom(still); }
+      if(idx>=0){ const [gone]=still.players.splice(idx,1); reconnectTokens.delete(token); if(still.votes)delete still.votes[gone.id]; io.to(still.code).emit("player:left",{name:gone.name}); if(still.hostId===gone.id&&still.players.length){still.hostId=still.players[0].id;io.to(still.code).emit("host:changed",{leftName:gone.name,name:still.players[0].name});} if(still.players.length)emitRoom(still);else rooms.delete(still.code); }
       disconnectTimers.delete(token);
     },RECONNECT_GRACE_MS);
     disconnectTimers.set(token,timer);
