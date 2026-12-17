@@ -61,6 +61,7 @@ function attachCaseCast(story, players) {
   const relationTypes=["صلة قرابة قديمة وخلاف على الميراث","زمالة عمل ومنافسة على ترقية","شراكة سابقة انتهت بخلاف مالي","عضوان في فريق رياضي وبينهما اتفاق لم يُعلن","صداقة قديمة يخفي أحد طرفيها حقيقة مهمة","علاقة مهنية بين فنان ووكيل أعماله","أحدهما وثق بالآخر ثم اكتشف أنه استُخدم"];
   story.relations=[]; if(players.length>2&&Math.random()<0.62){const pool=[...players].sort(()=>Math.random()-.5);const n=Math.min(Math.max(1,Math.floor(players.length/4)),3);for(let i=0;i<n&&pool.length>1;i++){const a=pool.shift(),b=pool.shift();story.relations.push({a:a.character,b:b.character,detail:relationTypes[Math.floor(Math.random()*relationTypes.length)]});}}
   const clueHooks=["سجل الوصول يثبت وجود "+(involved[0]||players[0]).character+" في النطاق، لكنه لا يثبت دخوله الغرفة.","هناك مصلحة مشتركة تربط "+(involved[1]||players[0]).character+" بشخص آخر، بينما توقيت الرسالة لا يحسم من بدأ التواصل.","أحد الشهود وصف "+(involved[2]||players[0]).character+" بأنه كان هادئاً على نحو لافت؛ وقد يكون ذلك اعتياداً لا دليلاً.","غرض مرتبط بـ"+(involved[3]||players[0]).character+" ظهر في مكان غير متوقع، لكن أكثر من شخص كان يستطيع نقله.","تتعارض رواية "+(involved[4]||players[0]).character+" مع تفصيلة صغيرة في التقرير، وقد يكون السبب ساعة غير مضبوطة."];
+  story.relationDeck=story.relations;story.relations=[];
   story.evidence=(story.evidence||[]).slice(0,5).map((e,i)=>{const base=String(e.body||"").split(/(?<=[.!؟])\\s+/)[0];const short=base.length>145?base.slice(0,142)+"…":base;return {...e,title:["أثر غير مكتمل","شهادة متضاربة","سجل جانبي","تفصيلة من الموقع","معلومة ظهرت متأخراً"][i],body:short+" "+clueHooks[i]};});
   story.clueDeck=story.evidence; story.evidence=[story.clueDeck[0]]; story.clueIndex=0;
   story.ending={title:story.title,brief:story.resolution,twist:story.twist,planners:mafia.map(p=>({name:p.name,character:p.character})),motive:commonGoal?"الدافع المشترك: "+sharedMotive:mafia.map(p=>p.character+": "+p.caseMotive).join("؛ "),setting:story.setting};
@@ -153,7 +154,7 @@ io.on("connection", socket => {
 
   socket.on("game:phase", ({code,phase}) => {
     const r=rooms.get(code); if(!r || r.hostId!==socket.id) return;
-    if(phase==="voting" && (r.phase==="story" || (r.phase==="results" && !r.winner))){const wasResults=r.phase==="results";r.phase="voting";r.round=(r.round||1)+(wasResults?1:0);r.votes={};if(wasResults&&r.story?.clueDeck?.[r.round-1]){r.story.clueIndex=r.round-1;r.story.evidence.push(r.story.clueDeck[r.round-1]);}io.to(code).emit("game:round",{round:r.round});io.to(code).emit("game:clear-result");emitRoom(r);}
+    if(phase==="voting" && (r.phase==="story" || (r.phase==="results" && !r.winner))){const wasResults=r.phase==="results";r.phase="voting";r.round=(r.round||1)+(wasResults?1:0);r.votes={};if(wasResults&&r.story?.clueDeck?.[r.round-1]){r.story.clueIndex=r.round-1;r.story.evidence.push(r.story.clueDeck[r.round-1]);const relation=r.story.relationDeck?.[r.round-2];if(relation)r.story.relations.push(relation);}io.to(code).emit("game:round",{round:r.round});io.to(code).emit("game:clear-result");emitRoom(r);}
   });
 
   socket.on("game:vote", ({code,targetId}, cb=()=>{}) => {
