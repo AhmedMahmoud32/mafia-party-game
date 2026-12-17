@@ -8,7 +8,7 @@
 </head>
 <body>
 <div class="bg-glow"></div>
-<header><div class="brand"><span class="brand-mark">♠</span><span>MAFIA <b>PARTY</b></span></div><span class="tag">لعبة صحاب • Social deduction</span></header>
+<header><div class="brand"><span class="brand-mark">♠</span><span>MAFIA <b>PARTY</b></span></div><span class="tag">لعبة صحاب • Social deduction</span><button id="topExitButton" class="top-exit hidden" type="button" aria-label="الخروج من الأوضة" title="الخروج من الأوضة">×</button></header>
 <main><div id="playerBar" class="player-bar hidden">أهلاً، <strong id="myPlayerName">لاعب</strong></div>
   <section id="home" class="panel hero">
     <div class="eyebrow">THE CITY HAS A SECRET</div><h1>مين <em>المافيا</em>؟</h1>
@@ -38,7 +38,7 @@
     <article class="story-card"><div class="eyebrow">CASE FILE</div><h2 id="storyTitle"></h2><p id="storyIntro"></p></article>
     <section id="caseEvidence" class="case-evidence hidden"></section>
     <article id="privateCard" class="private-card hidden"><div class="eyebrow">PRIVATE IDENTITY • هويتك السرية</div><h2 id="characterName"></h2><div class="role-pill" id="roleName"></div><p id="privateHint"></p><p id="teammates"></p></article>
-    <div class="game-actions"><button id="votingBtn" class="primary">ابدأ التصويت Start Voting</button><button id="nextRoundBtn" class="primary hidden">ابدأ جولة التصويت التالية Next Round</button><button id="newGameBtn" class="secondary hidden">ابدأ لعبة جديدة Start New Game</button><button id="playAgainBtn" class="primary hidden">العب مرة تانية Play Again</button><button id="exitRoomBtn" class="secondary">اخرج من الأوضة Exit Room</button></div>
+    <div class="game-actions"><button id="votingBtn" class="primary">ابدأ التصويت Start Voting</button><button id="nextRoundBtn" class="primary hidden">ابدأ جولة التصويت التالية Next Round</button><button id="newGameBtn" class="secondary hidden">ابدأ لعبة جديدة Start New Game</button><button id="playAgainBtn" class="primary hidden">العب مرة تانية Play Again</button></div>
     <div id="voteArea" class="vote-area hidden"><h3>مين تشك فيه؟ Vote a player</h3><div id="votePlayers" class="players"></div><p id="voteStatus" class="hint"></p></div>
     <div id="resultBox" class="result-box hidden"></div><div class="game-waiting-footer"><p id="waitingMessage" class="hint hidden">هنستنى المضيف يبدأ التصويت.</p><p id="nextRoundWaiting" class="hint hidden">هنستنى المضيف يبدأ جولة التصويت التالية.</p></div>
   </section>
