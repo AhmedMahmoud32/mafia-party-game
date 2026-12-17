@@ -19,3 +19,5 @@
 .case-evidence{margin:16px 0;display:grid;gap:10px}.case-evidence h3{margin:12px 0 4px;color:#f0c36a}.evidence-card,.case-detail{background:rgba(255,255,255,.045);border:1px solid rgba(240,195,106,.2);border-radius:12px;padding:12px;margin:0}.evidence-card small{display:block;color:#e7b95c;margin-bottom:5px}.evidence-card b{display:block}.evidence-card p,.case-detail{line-height:1.8;color:#d5d2cf}
 
 .story-ending{margin:18px 0;padding:18px;border:1px solid rgba(220,177,91,.45);border-radius:16px;background:rgba(16,21,30,.8);text-align:right}.story-ending .eyebrow{color:#dcb15b}.story-ending h2{color:#f3d28b;margin:8px 0}.story-ending h3{margin:14px 0 5px;color:#e8bc69}.story-ending p{line-height:1.9;color:#eee}
+
+.top-exit{position:absolute;top:18px;left:max(16px,calc((100vw - 1060px)/2));width:42px;height:42px;padding:0;border:1px solid #8f4550;background:#321a22;color:#fff;font-size:30px;line-height:1;border-radius:50%;z-index:5}.top-exit:hover{background:#8f2938}@media(max-width:720px){.top-exit{top:12px;left:12px;width:38px;height:38px}}
