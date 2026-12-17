@@ -43,7 +43,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 socket.on("room:resumed",data=>{currentCode=data.code;currentRoom=data.room;const me=data.room.players.find(p=>p.id===socket.id);if(me){$("myPlayerName").textContent=me.name;show("playerBar");}hide("home");show("topExitButton");show(data.room.phase==="lobby"?"lobby":"game");toast("رجعت للأوضة بنفس شخصيتك!");});
 socket.on("player:disconnected",d=>toast(`${d.name} فصل من اللعبة`));
 socket.on("player:left",d=>toast(`${d.name} خرج من الأوضة`));
-socket.on("host:changed",d=>{toast(`${d.leftName} المضيف خرج من الأوضة`);setTimeout(()=>toast(`${d.name} بقى المضيف الجديد`),2400);});
+socket.on("host:changed",d=>{setTimeout(()=>toast(`${d.leftName} المضيف خرج من الأوضة`),2300);setTimeout(()=>toast(`${d.name} بقى المضيف الجديد`),4700);});
 socket.on("player:reconnected",d=>toast(`${d.name} رجع للعبة`));
 socket.on("game:private",data=>{
  show("privateCard");$("characterName").textContent=data.character||"شخصيتك";$("roleName").textContent=data.role;$("privateHint").textContent=data.bio||data.hint||"خليك مركز في التفاصيل واسمع روايات باقي اللاعبين."; $("teammates").textContent="";
